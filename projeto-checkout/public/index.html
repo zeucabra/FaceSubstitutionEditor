@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout Pix - Infoproduto</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #e2e8f0;
+        }
+        .container {
+            max-width: 480px;
+            width: 100%;
+            background: #1e293b;
+            border-radius: 20px;
+            padding: 40px 32px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+            border: 1px solid #334155;
+        }
+        .product-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+        }
+        h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; line-height: 1.2; }
+        .subtitle { color: #94a3b8; font-size: 15px; margin-bottom: 24px; }
+        .price-box {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .price-label { font-size: 13px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+        .price-value { font-size: 32px; font-weight: 800; color: #22c55e; }
+        .price-cents { font-size: 16px; }
+        .form-group { margin-bottom: 18px; }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: #94a3b8;
+            margin-bottom: 6px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 14px 16px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            color: #e2e8f0;
+            font-size: 15px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+        }
+        .form-group input::placeholder { color: #475569; }
+        .btn-pay {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .btn-pay:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(34,197,94,0.3); }
+        .btn-pay:active { transform: translateY(0); }
+        .btn-pay:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .btn-pay svg { width: 20px; height: 20px; }
+
+        /* Modal de pagamento */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 20px;
+            padding: 36px 28px;
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+            animation: modalIn 0.3s ease;
+        }
+        @keyframes modalIn { from { opacity: 0; transform: scale(0.95) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        .modal h2 { font-size: 22px; margin-bottom: 6px; }
+        .modal .modal-subtitle { color: #94a3b8; font-size: 14px; margin-bottom: 24px; }
+        .qr-wrapper {
+            background: #fff;
+            border-radius: 12px;
+            padding: 16px;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+        .qr-wrapper canvas, .qr-wrapper img { display: block; border-radius: 8px; }
+        .copy-box {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .copy-box code {
+            flex: 1;
+            font-size: 12px;
+            color: #64748b;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+        }
+        .btn-copy {
+            padding: 8px 14px;
+            background: #3b82f6;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.2s;
+        }
+        .btn-copy:hover { background: #2563eb; }
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: #94a3b8;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+        .spinner {
+            width: 16px; height: 16px;
+            border: 2px solid #334155;
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .btn-close-modal {
+            margin-top: 20px;
+            padding: 10px 24px;
+            background: transparent;
+            border: 1px solid #475569;
+            color: #94a3b8;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: border-color 0.2s, color 0.2s;
+        }
+        .btn-close-modal:hover { border-color: #64748b; color: #e2e8f0; }
+
+        /* Loading */
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 16px;
+            color: #e2e8f0;
+            font-size: 15px;
+        }
+        .loading-overlay.active { display: flex; }
+        .loading-overlay .spinner { width: 36px; height: 36px; border-width: 3px; }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #22c55e;
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            z-index: 2000;
+            transition: transform 0.3s ease;
+            box-shadow: 0 8px 24px rgba(34,197,94,0.3);
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+        .toast.error { background: #ef4444; box-shadow: 0 8px 24px rgba(239,68,68,0.3); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="product-badge">Acesso Vitalício</div>
+        <h1>Guia Completo: Dominando o Mercado Digital</h1>
+        <p class="subtitle">Aprenda estratégias comprovadas para alavancar seus resultados online em tempo recorde.</p>
+
+        <div class="price-box">
+            <div>
+                <div class="price-label">Investimento único</div>
+                <div class="price-value">R$ 97<span class="price-cents">,00</span></div>
+            </div>
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
+        </div>
+
+        <form id="checkoutForm">
+            <div class="form-group">
+                <label for="nome">Nome Completo</label>
+                <input type="text" id="nome" placeholder="Seu nome completo" required autocomplete="name">
+            </div>
+            <div class="form-group">
+                <label for="email">E-mail</label>
+                <input type="email" id="email" placeholder="seu@email.com" required autocomplete="email">
+            </div>
+            <button type="submit" class="btn-pay" id="btnPay">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+                </svg>
+                Pagar com Pix
+            </button>
+        </form>
+    </div>
+
+    <!-- Modal de Pagamento Pix -->
+    <div class="modal-overlay" id="paymentModal">
+        <div class="modal">
+            <h2>💠 Pagamento via Pix</h2>
+            <p class="modal-subtitle">Escaneie o QR Code ou copie o código abaixo</p>
+
+            <div class="qr-wrapper" id="qrWrapper">
+                <canvas id="qrCanvas"></canvas>
+            </div>
+
+            <div class="copy-box">
+                <code id="pixCode"></code>
+                <button class="btn-copy" id="btnCopy" onclick="copyPixCode()">Copiar</button>
+            </div>
+
+            <div class="status-indicator" id="statusIndicator">
+                <div class="spinner"></div>
+                Aguardando pagamento...
+            </div>
+
+            <button class="btn-close-modal" onclick="closeModal()">Cancelar</button>
+        </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <span>Gerando cobrança Pix...</span>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <!-- QRCode.js via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+
+    <script>
+        // ==========================================
+        // CONFIGURAÇÃO - URL do Backend
+        // Altere para a URL do seu servidor
+        // ==========================================
+        const API_BASE = window.location.origin; // Local: mesma origem
+
+        // Variáveis globais do pedido
+        let currentPaymentId = null;
+        let pollingInterval = null;
+        let pixCopiaCola = '';
+
+        // ==========================================
+        // ELEMENTOS DO DOM
+        // ==========================================
+        const checkoutForm = document.getElementById('checkoutForm');
+        const paymentModal = document.getElementById('paymentModal');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const qrCanvas = document.getElementById('qrCanvas');
+        const pixCodeEl = document.getElementById('pixCode');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const btnPay = document.getElementById('btnPay');
+
+        // ==========================================
+        // SUBMISSÃO DO FORMULÁRIO
+        // ==========================================
+        checkoutForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const nome = document.getElementById('nome').value.trim();
+            const email = document.getElementById('email').value.trim();
+
+            if (!nome || !email) {
+                showToast('Preencha todos os campos.', true);
+                return;
+            }
+
+            // Exibe loading
+            loadingOverlay.classList.add('active');
+
+            try {
+                // Envia dados para o backend criar o pagamento Pix
+                const response = await fetch(`${API_BASE}/api/criar-pagamento`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nome, email })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.erro || 'Erro ao criar pagamento.');
+                }
+
+                // Armazena o ID do pagamento para polling
+                currentPaymentId = data.paymentId;
+                pixCopiaCola = data.point_of_interaction?.transaction_data?.qr_code || data.pixCopiaCola || '';
+
+                // Exibe o QR Code na tela
+                await renderQRCode(pixCopiaCola);
+
+                // Fecha loading e abre modal
+                loadingOverlay.classList.remove('active');
+                paymentModal.classList.add('active');
+
+                // Inicia o polling de verificação de status
+                startPolling();
+
+            } catch (err) {
+                loadingOverlay.classList.remove('active');
+                showToast(err.message, true);
+                console.error('Erro:', err);
+            }
+        });
+
+        // ==========================================
+        // RENDERIZAÇÃO DO QR CODE
+        // ==========================================
+        async function renderQRCode(pixCode) {
+            try {
+                // Usa a biblioteca QRCode para gerar o código
+                await QRCode.toCanvas(qrCanvas, pixCode, {
+                    width: 200,
+                    margin: 1,
+                    color: { dark: '#0f172a', light: '#ffffff' }
+                });
+
+                // Exibe o código copia e cola
+                pixCodeEl.textContent = pixCode;
+            } catch (err) {
+                console.error('Erro ao gerar QR Code:', err);
+            }
+        }
+
+        // ==========================================
+        // COPIAR CÓDIGO PIX
+        // ==========================================
+        function copyPixCode() {
+            if (!pixCopiaCola) return;
+
+            navigator.clipboard.writeText(pixCopiaCola).then(() => {
+                showToast('Código Pix copiado!');
+                const btnCopy = document.getElementById('btnCopy');
+                btnCopy.textContent = 'Copiado!';
+                setTimeout(() => { btnCopy.textContent = 'Copiar'; }, 2000);
+            }).catch(() => {
+                // Fallback para navegadores mais antigos
+                const textarea = document.createElement('textarea');
+                textarea.value = pixCopiaCola;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showToast('Código Pix copiado!');
+            });
+        }
+
+        // ==========================================
+        // POLLING - VERIFICAÇÃO DE STATUS
+        // ==========================================
+        function startPolling() {
+            // Verifica a cada 5 segundos
+            pollingInterval = setInterval(async () => {
+                if (!currentPaymentId) return;
+
+                try {
+                    const response = await fetch(`${API_BASE}/api/verificar-status/${currentPaymentId}`);
+                    const data = await response.json();
+
+                    if (data.status === 'approved') {
+                        // Pagamento confirmado! Para o polling e redireciona
+                        stopPolling();
+                        statusIndicator.innerHTML = '<span style="color: #22c55e; font-weight: 600;">✅ Pagamento confirmado!</span>';
+                        showToast('Pagamento confirmado! Redirecionando...');
+
+                        setTimeout(() => {
+                            window.location.href = '/sucesso.html?order_id=' + currentPaymentId;
+                        }, 1500);
+                    } else if (data.status === 'rejected' || data.status === 'cancelled') {
+                        stopPolling();
+                        statusIndicator.innerHTML = '<span style="color: #ef4444; font-weight: 600;">❌ Pagamento recusado.</span>';
+                        showToast('O pagamento foi recusado.', true);
+                    }
+                } catch (err) {
+                    console.error('Erro ao verificar status:', err);
+                }
+            }, 5000);
+        }
+
+        function stopPolling() {
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+                pollingInterval = null;
+            }
+        }
+
+        // ==========================================
+        // FECHAR MODAL
+        // ==========================================
+        function closeModal() {
+            paymentModal.classList.remove('active');
+            stopPolling();
+            currentPaymentId = null;
+        }
+
+        // ==========================================
+        // TOAST DE NOTIFICAÇÃO
+        // ==========================================
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast' + (isError ? ' error' : '');
+
+            // Força reflow para re-trigger da animação
+            void toast.offsetWidth;
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Limpa polling se o usuário fechar a página
+        window.addEventListener('beforeunload', () => {
+            stopPolling();
+        });
+    </script>
+</body>
+</html>
